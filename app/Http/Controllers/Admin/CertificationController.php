@@ -18,7 +18,7 @@ class CertificationController extends Controller
      */
     public function index(): Response
     {
-        $certifications = Certification::ordered()->get();
+        $certifications = Certification::withoutBlob()->ordered()->get();
 
         return Inertia::render('Admin/Certifications/Index', [
             'certifications' => $certifications,
@@ -76,10 +76,12 @@ class CertificationController extends Controller
     /**
      * Show the form for editing a certification
      */
-    public function edit(Certification $certification): Response
+    public function edit(int $certification): Response
     {
+        $certificationModel = Certification::withoutBlob()->findOrFail($certification);
+
         return Inertia::render('Admin/Certifications/Edit', [
-            'certification' => $certification,
+            'certification' => $certificationModel,
         ]);
     }
 

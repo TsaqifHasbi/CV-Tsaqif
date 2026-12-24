@@ -17,7 +17,7 @@ class ProfileController extends Controller
      */
     public function edit(): Response
     {
-        $profile = Profile::first() ?? new Profile();
+        $profile = Profile::summary()->first() ?? new Profile();
 
         return Inertia::render('Admin/Profile/Edit', [
             'profile' => $profile,

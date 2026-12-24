@@ -243,9 +243,9 @@ export default function Dashboard({
                                 Kelola konten portofolio Anda dengan mudah, atur visibilitas data, dan perbarui info langsung dari panel utama ini.
                             </p>
                         </div>
-                        {profile?.profile_photo ? (
+                        {(profile?.profile_photo_url || profile?.profile_photo) ? (
                             <img
-                                src={profile.profile_photo}
+                                src={profile.profile_photo_url || profile.profile_photo}
                                 alt={profile.full_name}
                                 className="w-16 h-16 rounded-2xl object-cover border-2 border-white/20 shadow-md flex-shrink-0"
                             />

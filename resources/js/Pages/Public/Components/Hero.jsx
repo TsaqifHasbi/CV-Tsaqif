@@ -11,10 +11,11 @@ export default function Hero({ profile, socialLinks }) {
                         <div className="relative">
                             {/* Profile Image */}
                             <div className="relative w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 xl:w-96 xl:h-96 rounded-2xl overflow-hidden shadow-2xl">
-                                {profile?.profile_photo ? (
+                                {(profile?.profile_photo_url || profile?.profile_photo) ? (
                                     <img
-                                        src={profile.profile_photo}
+                                        src={profile.profile_photo_url || profile.profile_photo}
                                         alt={profile.full_name}
+                                        decoding="async"
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -56,11 +57,11 @@ export default function Hero({ profile, socialLinks }) {
                         )}
 
                         {/* Download CV Button */}
-                        {profile?.cv_file && (
+                        {(profile?.cv_file_url || profile?.cv_file) && (
                             <div>
                                 <a
-                                    href={profile.cv_file}
-                                    download="CV of Tsaqif Hasbi Aghna Syarief"
+                                    href={profile.cv_file_url || profile.cv_file}
+                                    download="CV of Tsaqif Hasbi Aghna Syarief.pdf"
                                     className="btn-primary"
                                 >
                                     Download CV

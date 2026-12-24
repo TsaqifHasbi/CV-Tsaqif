@@ -23,56 +23,68 @@ class DashboardController extends Controller
      */
     public function index(): Response
     {
+        // Consolidate counts into single queries per table to minimize DB roundtrips
+        $eduCounts = Education::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+        $expCounts = Experience::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+        $skillCounts = Skill::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+        $projCounts = Project::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active, COALESCE(SUM(is_featured = 1), 0) as featured')->first();
+        $certCounts = Certification::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+        $socialCounts = SocialLink::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+
         $stats = [
             'education' => [
-                'total' => Education::count(),
-                'active' => Education::where('is_active', true)->count(),
+                'total' => (int) ($eduCounts->total ?? 0),
+                'active' => (int) ($eduCounts->active ?? 0),
             ],
             'experiences' => [
-                'total' => Experience::count(),
-                'active' => Experience::where('is_active', true)->count(),
+                'total' => (int) ($expCounts->total ?? 0),
+                'active' => (int) ($expCounts->active ?? 0),
             ],
             'skills' => [
-                'total' => Skill::count(),
-                'active' => Skill::where('is_active', true)->count(),
+                'total' => (int) ($skillCounts->total ?? 0),
+                'active' => (int) ($skillCounts->active ?? 0),
             ],
             'projects' => [
-                'total' => Project::count(),
-                'active' => Project::where('is_active', true)->count(),
-                'featured' => Project::where('is_featured', true)->count(),
+                'total' => (int) ($projCounts->total ?? 0),
+                'active' => (int) ($projCounts->active ?? 0),
+                'featured' => (int) ($projCounts->featured ?? 0),
             ],
             'certifications' => [
-                'total' => Certification::count(),
-                'active' => Certification::where('is_active', true)->count(),
+                'total' => (int) ($certCounts->total ?? 0),
+                'active' => (int) ($certCounts->active ?? 0),
             ],
             'socialLinks' => [
-                'total' => SocialLink::count(),
-                'active' => SocialLink::where('is_active', true)->count(),
+                'total' => (int) ($socialCounts->total ?? 0),
+                'active' => (int) ($socialCounts->active ?? 0),
             ],
         ];
 
-        $profile = Profile::first();
+        $profile = Profile::summary()->first();
         
-        // Calculate profile completion percentage
+        // Calculate profile completion percentage without transferring multi-MB base64 blobs
         $profileCompletion = 0;
         if ($profile) {
-            $fields = ['full_name', 'headline', 'short_intro', 'biography', 'profile_photo', 'cv_file', 'email', 'phone', 'location'];
+            $textFields = ['full_name', 'headline', 'short_intro', 'biography', 'email', 'phone', 'location'];
             $filled = 0;
-            foreach ($fields as $field) {
+            foreach ($textFields as $field) {
                 if (!empty($profile->$field)) {
                     $filled++;
                 }
             }
-            $profileCompletion = round(($filled / count($fields)) * 100);
+            if (!empty($profile->getAttributes()['has_photo'])) {
+                $filled++;
+            }
+            if (!empty($profile->getAttributes()['has_cv'])) {
+                $filled++;
+            }
+            $profileCompletion = round(($filled / 9) * 100);
         }
 
-        // Fetch recent items for tabs
-        $recentProjects = Project::latest()->take(5)->get();
+        // Fetch recent items for tabs without fetching LONGTEXT base64 columns
+        $recentProjects = Project::withoutBlob()->latest()->take(5)->get();
         $recentExperiences = Experience::latest()->take(5)->get();
-        
-        // Append logo_url to recent skills so their image/icons display properly if any
-        $recentSkills = Skill::latest()->take(5)->get()->each->append('logo_url');
-        $recentCertifications = Certification::latest()->take(5)->get();
+        $recentSkills = Skill::withoutBlob()->latest()->take(5)->get();
+        $recentCertifications = Certification::withoutBlob()->latest()->take(5)->get();
 
         $memo = SiteSetting::get('admin_memo', '');
 

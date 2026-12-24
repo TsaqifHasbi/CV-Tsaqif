@@ -16,8 +16,7 @@ class SkillController extends Controller
      */
     public function index(): Response
     {
-        $skills = Skill::groupedByCategory()->get();
-        $skills->each->append('logo_url');
+        $skills = Skill::withoutBlob()->groupedByCategory()->get();
         $skillsByCategory = $skills->groupBy('category');
 
         return Inertia::render('Admin/Skills/Index', [
@@ -63,6 +62,7 @@ class SkillController extends Controller
         }
 
         Skill::create($validated);
+        $this->ensureSkillCategoryExists($validated['category']);
 
         return redirect()->route('admin.skills.index')->with('success', 'Skill created successfully.');
     }
@@ -70,14 +70,13 @@ class SkillController extends Controller
     /**
      * Show the form for editing a skill
      */
-    public function edit(Skill $skill): Response
+    public function edit(int $skill): Response
     {
+        $skillModel = Skill::withoutBlob()->findOrFail($skill);
         $categories = Skill::distinct()->pluck('category')->filter()->values();
 
-        $skill->append('logo_url');
-
         return Inertia::render('Admin/Skills/Edit', [
-            'skill' => $skill,
+            'skill' => $skillModel,
             'categories' => $categories,
         ]);
     }
@@ -109,8 +108,28 @@ class SkillController extends Controller
         }
 
         $skill->update($validated);
+        $this->ensureSkillCategoryExists($validated['category']);
 
         return redirect()->route('admin.skills.index')->with('success', 'Skill updated successfully.');
+    }
+
+    /**
+     * Ensure category exists in skill_categories on admin write (instead of running on public GET /education)
+     */
+    private function ensureSkillCategoryExists(?string $categoryName): void
+    {
+        if (!$categoryName) {
+            return;
+        }
+
+        if (!\App\Models\SkillCategory::where('name', $categoryName)->exists()) {
+            $maxOrder = \App\Models\SkillCategory::max('order') ?? -1;
+            \App\Models\SkillCategory::create([
+                'name' => $categoryName,
+                'type' => 'skill',
+                'order' => $maxOrder + 1,
+            ]);
+        }
     }
 
     /**

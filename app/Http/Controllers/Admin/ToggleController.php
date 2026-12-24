@@ -52,7 +52,7 @@ class ToggleController extends Controller
         }
 
         $modelClass = $this->allowedModels[$modelKey];
-        $instance = $modelClass::findOrFail($id);
+        $instance = $modelClass::select(['id', $field])->findOrFail($id);
 
         // Toggle the boolean value
         $newValue = !$instance->$field;

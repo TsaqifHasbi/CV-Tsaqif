@@ -59,17 +59,49 @@ class Project extends Model
     }
 
     /**
+     * Scope to exclude raw base64 image column while preserving metadata for URL generation.
+     */
+    public function scopeWithoutBlob($query)
+    {
+        return $query->select([
+            'id',
+            'title',
+            'description',
+            'tech_stack',
+            'github_link',
+            'demo_link',
+            'category',
+            'completion_date',
+            'is_featured',
+            'order',
+            'is_active',
+            'updated_at',
+        ])->selectRaw('CASE WHEN image IS NULL OR image = "" THEN NULL WHEN image LIKE "data:%" THEN "blob" ELSE image END as image_ref');
+    }
+
+    /**
      * Get the project image URL
      */
     public function getImageUrlAttribute(): ?string
     {
-        if ($this->image) {
-            if (str_starts_with($this->image, 'data:')) {
-                return route('projects.image', $this, false);
-            }
-            return asset('storage/' . $this->image);
+        $ref = array_key_exists('image_ref', $this->attributes)
+            ? $this->attributes['image_ref']
+            : ($this->attributes['image'] ?? null);
+
+        if (!$ref) {
+            return null;
         }
-        return null;
+
+        if ($ref === 'blob' || str_starts_with($ref, 'data:')) {
+            $version = $this->updated_at ? $this->updated_at->timestamp : 1;
+            return route('projects.image', ['project' => $this->id, 'v' => $version], false);
+        }
+
+        if (str_starts_with($ref, 'http://') || str_starts_with($ref, 'https://') || str_starts_with($ref, '/')) {
+            return $ref;
+        }
+
+        return asset('storage/' . $ref);
     }
 
     /**

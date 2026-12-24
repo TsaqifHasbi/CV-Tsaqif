@@ -50,14 +50,28 @@ Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
 // Contact Form Submit
 Route::post('/contact/send', [PublicController::class, 'sendContactMessage'])->name('contact.send');
 
-// Skill Logo (serves base64 logo as image response)
-Route::get('/skills/{skill}/logo', [PublicController::class, 'serveSkillLogo'])->name('skills.logo');
+// Stateless media endpoints (no session/cookies/Inertia Vary headers so Vercel Edge CDN caches them permanently)
+Route::withoutMiddleware([
+    \Illuminate\Cookie\Middleware\EncryptCookies::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+    \App\Http\Middleware\HandleInertiaRequests::class,
+])->group(function () {
+    // Profile Photo & CV (serves base64 from DB as binary HTTP response)
+    Route::get('/profile/photo', [PublicController::class, 'serveProfilePhoto'])->name('profile.photo');
+    Route::get('/profile/cv', [PublicController::class, 'serveProfileCv'])->name('profile.cv');
 
-// Project Image (serves base64 image as image response)
-Route::get('/projects/{project}/image', [PublicController::class, 'serveProjectImage'])->name('projects.image');
+    // Skill Logo (serves base64 logo as image response)
+    Route::get('/skills/{skill}/logo', [PublicController::class, 'serveSkillLogo'])->name('skills.logo');
 
-// Certification Image (serves base64 image as image response)
-Route::get('/certifications/{certification}/image', [PublicController::class, 'serveCertificationImage'])->name('certifications.image');
+    // Project Image (serves base64 image as image response)
+    Route::get('/projects/{project}/image', [PublicController::class, 'serveProjectImage'])->name('projects.image');
+
+    // Certification Image (serves base64 image as image response)
+    Route::get('/certifications/{certification}/image', [PublicController::class, 'serveCertificationImage'])->name('certifications.image');
+});
 
 // Blog page
 Route::get('https://teknocode01.wordpress.com/', [PublicController::class, 'blog'])->name('blog');

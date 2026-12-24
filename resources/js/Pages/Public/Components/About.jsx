@@ -19,9 +19,9 @@ export default function About({ profile }) {
                     <div className="relative group">
                         <div className="absolute -inset-4 bg-gradient-to-r from-primary-500/20 to-accent-500/20 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                         <div className="relative glass-card overflow-hidden rounded-2xl">
-                            {profile.profile_photo ? (
+                            { ( profile.profile_photo_url || profile.profile_photo ) ? (
                                 <img
-                                    src={profile.profile_photo}
+                                    src={profile.profile_photo_url || profile.profile_photo}
                                     alt={profile.full_name}
                                     className="w-full h-[400px] lg:h-[500px] object-cover"
                                 />
@@ -124,11 +124,11 @@ export default function About({ profile }) {
                         </div>
 
                         {/* Download CV Button */}
-                        {profile.cv_file && (
+                        {(profile.cv_file_url || profile.cv_file) && (
                             <div className="pt-4">
                                 <a
-                                    href={profile.cv_file}
-                                    download="CV of Tsaqif Hasbi Aghna Syarief"
+                                    href={profile.cv_file_url || profile.cv_file}
+                                    download="CV of Tsaqif Hasbi Aghna Syarief.pdf"
                                     className="btn-primary"
                                 >
                                     <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

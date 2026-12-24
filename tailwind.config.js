@@ -33,9 +33,9 @@ export default {
                 },
             },
             animation: {
-                'fade-in': 'fadeIn 0.5s ease-in-out',
-                'slide-up': 'slideUp 0.5s ease-out',
-                'slide-in-right': 'slideInRight 0.3s ease-out',
+                'fade-in': 'fadeIn 0.22s ease-out',
+                'slide-up': 'slideUp 0.35s ease-out',
+                'slide-in-right': 'slideInRight 0.25s ease-out',
             },
             keyframes: {
                 fadeIn: {

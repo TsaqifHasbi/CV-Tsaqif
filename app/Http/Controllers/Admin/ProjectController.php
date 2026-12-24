@@ -17,7 +17,7 @@ class ProjectController extends Controller
      */
     public function index(): Response
     {
-        $projects = Project::ordered()->get();
+        $projects = Project::withoutBlob()->ordered()->get();
 
         return Inertia::render('Admin/Projects/Index', [
             'projects' => $projects,
@@ -74,12 +74,13 @@ class ProjectController extends Controller
     /**
      * Show the form for editing a project
      */
-    public function edit(Project $project): Response
+    public function edit(int $project): Response
     {
+        $projectModel = Project::withoutBlob()->findOrFail($project);
         $categories = Project::distinct()->pluck('category')->filter()->values();
 
         return Inertia::render('Admin/Projects/Edit', [
-            'project' => $project,
+            'project' => $projectModel,
             'categories' => $categories,
         ]);
     }

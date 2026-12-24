@@ -24,5 +24,10 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             \URL::forceScheme('https');
         }
+
+        // Ensure MySQL connections are promptly closed after every serverless HTTP request to avoid max_user_connections
+        $this->app->terminating(function () {
+            \Illuminate\Support\Facades\DB::disconnect();
+        });
     }
 }

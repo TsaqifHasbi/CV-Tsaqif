@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import PublicLayout from './Components/PublicLayout';
 import SocialLinks from './Components/SocialLinks';
 import Swal from 'sweetalert2';
@@ -8,7 +8,6 @@ export default function Contact({
     profile = null,
     socialLinks = [],
 }) {
-    const [isLoaded, setIsLoaded] = useState(false);
     const { flash } = usePage().props;
 
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -17,10 +16,6 @@ export default function Contact({
         message: '',
         _honey: ''
     });
-
-    useEffect(() => {
-        setIsLoaded(true);
-    }, []);
 
     useEffect(() => {
         if (flash?.success) {
@@ -57,9 +52,7 @@ export default function Contact({
                 <meta name="description" content="Get in touch with me for collaborations or opportunities" />
             </Head>
 
-            <div className={`transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-                <PublicLayout profile={safeProfile} socialLinks={safeSocialLinks}>
-                    <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28 min-h-screen">
+            <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28 min-h-screen animate-fade-in">
                         <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
                             <div className="mb-8 sm:mb-12">
                                 <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-gray-900 mb-3 sm:mb-4">
@@ -211,9 +204,9 @@ export default function Contact({
                                 </div>
                             </div>
                         </div>
-                    </section>
-                </PublicLayout>
-            </div>
+            </section>
         </>
     );
 }
+
+Contact.layout = (page) => <PublicLayout children={page} />;

@@ -58,13 +58,12 @@ export default function Experience({
     projects = [],
     certifications = [],
 }) {
-    const [isLoaded, setIsLoaded] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
     const [expandedId, setExpandedId] = useState(null);
 
     useEffect(() => {
-        setIsLoaded(true);
-        setTimeout(() => setIsVisible(true), 300);
+        const frame = requestAnimationFrame(() => setIsVisible(true));
+        return () => cancelAnimationFrame(frame);
     }, []);
 
     const safeProfile = profile || {};
@@ -99,8 +98,8 @@ export default function Experience({
                             className="flex group/item"
                             style={{
                                 opacity: isVisible ? 1 : 0,
-                                transform: isVisible ? 'translateY(0)' : 'translateY(24px)',
-                                transition: `all 0.5s cubic-bezier(0.22, 1, 0.36, 1) ${index * 120}ms`
+                                transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
+                                transition: `all 0.35s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(index * 50, 250)}ms`
                             }}
                         >
                             {/* Dot + Line Column — structurally aligned */}
@@ -197,8 +196,7 @@ export default function Experience({
                 <meta name="description" content="My professional experience, projects, and certifications" />
             </Head>
 
-            <div className={`transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-                <PublicLayout profile={safeProfile} socialLinks={safeSocialLinks}>
+            <div className="animate-fade-in">
                     {/* Experience Section with Enhanced Cards */}
                     <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28">
                         <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
@@ -249,8 +247,8 @@ export default function Experience({
                                             className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2"
                                             style={{
                                                 opacity: isVisible ? 1 : 0,
-                                                transform: isVisible ? 'translateY(0)' : 'translateY(20px)',
-                                                transition: `all 0.5s ease ${index * 100}ms`
+                                                transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
+                                                transition: `all 0.35s ease ${Math.min(index * 50, 250)}ms`
                                             }}
                                         >
                                             <div className="aspect-video bg-gradient-to-br from-rose-100 to-pink-50 overflow-hidden relative">
@@ -258,6 +256,8 @@ export default function Experience({
                                                     <img
                                                         src={project.image_url}
                                                         alt={project.title}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                                                     />
                                                 ) : (
@@ -344,8 +344,8 @@ export default function Experience({
                                             className="group relative bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden"
                                             style={{
                                                 opacity: isVisible ? 1 : 0,
-                                                transform: isVisible ? 'translateY(0)' : 'translateY(20px)',
-                                                transition: `all 0.5s ease ${index * 100}ms`
+                                                transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
+                                                transition: `all 0.35s ease ${Math.min(index * 50, 250)}ms`
                                             }}
                                         >
                                             {/* Decorative gradient */}
@@ -425,8 +425,9 @@ export default function Experience({
                             </div>
                         </section>
                     )}
-                </PublicLayout>
             </div>
         </>
     );
 }
+
+Experience.layout = (page) => <PublicLayout children={page} />;

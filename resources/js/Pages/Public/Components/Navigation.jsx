@@ -78,8 +78,10 @@ export default function Navigation({ profile }) {
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-300 ${isActive(item.href)
-                                            ? 'text-rose-500'
+                                    prefetch="hover"
+                                    cacheFor="1m"
+                                    className={`px-4 py-2 text-sm font-medium rounded-full transition-all duration-200 ${isActive(item.href)
+                                            ? 'text-rose-500 bg-rose-50/70'
                                             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                                         }`}
                                 >
@@ -93,7 +95,7 @@ export default function Navigation({ profile }) {
                 {/* Mobile Header Bar */}
                 <div className="flex lg:hidden items-center justify-between">
                     {/* Logo / Name */}
-                    <Link href="/" className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all duration-300 ${isScrolled
+                    <Link href="/" prefetch="hover" cacheFor="1m" className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all duration-300 ${isScrolled
                             ? 'bg-white/90 backdrop-blur-md shadow-md border border-gray-200'
                             : 'bg-white shadow-sm border border-gray-200'
                         }`}>
@@ -162,6 +164,8 @@ export default function Navigation({ profile }) {
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    prefetch
+                                    cacheFor="1m"
                                     onClick={() => setIsMobileMenuOpen(false)}
                                     className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-base font-medium transition-all duration-200 ${isActive(item.href)
                                             ? 'bg-rose-50 text-rose-500'

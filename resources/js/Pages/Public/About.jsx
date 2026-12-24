@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
 import PublicLayout from './Components/PublicLayout';
 import SocialLinks from './Components/SocialLinks';
 
@@ -7,14 +6,10 @@ export default function About({
     profile = null,
     socialLinks = [],
 }) {
-    const [isLoaded, setIsLoaded] = useState(false);
-
-    useEffect(() => {
-        setIsLoaded(true);
-    }, []);
-
     const safeProfile = profile || {};
     const safeSocialLinks = Array.isArray(socialLinks) ? socialLinks : [];
+    const photoUrl = safeProfile.profile_photo_url || safeProfile.profile_photo;
+    const cvUrl = safeProfile.cv_file_url || safeProfile.cv_file;
 
     return (
         <>
@@ -22,9 +17,7 @@ export default function About({
                 <meta name="description" content={safeProfile.biography || 'About me'} />
             </Head>
 
-            <div className={`transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-                <PublicLayout profile={safeProfile} socialLinks={safeSocialLinks}>
-                    <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28">
+            <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28 animate-fade-in">
                         <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
                             {/* Section Header */}
                             <div className="mb-8 sm:mb-12">
@@ -37,10 +30,11 @@ export default function About({
                                 {/* Image */}
                                 <div className="relative">
                                     <div className="relative rounded-2xl overflow-hidden shadow-xl">
-                                        {safeProfile.profile_photo ? (
+                                        {photoUrl ? (
                                             <img
-                                                src={safeProfile.profile_photo}
+                                                src={photoUrl}
                                                 alt={safeProfile.full_name}
+                                                decoding="async"
                                                 className="w-full h-[250px] sm:h-[300px] lg:h-[400px] object-cover"
                                             />
                                         ) : (
@@ -117,11 +111,11 @@ export default function About({
                                     </div>
 
                                     {/* Download CV Button */}
-                                    {safeProfile.cv_file && (
+                                    {cvUrl && (
                                         <div className="pt-2">
                                             <a
-                                                href={safeProfile.cv_file}
-                                                download="CV of Tsaqif Hasbi Aghna Syarief"
+                                                href={cvUrl}
+                                                download="CV of Tsaqif Hasbi Aghna Syarief.pdf"
                                                 className="btn-primary"
                                             >
                                                 Download CV
@@ -132,8 +126,8 @@ export default function About({
                             </div>
                         </div>
                     </section>
-                </PublicLayout>
-            </div>
         </>
     );
 }
+
+About.layout = (page) => <PublicLayout children={page} />;

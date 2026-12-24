@@ -16,6 +16,24 @@ class SkillCategoryController extends Controller
      */
     public function index(): Response
     {
+        // Sync any missing categories from skills_with_logos on admin page view
+        $missingCategories = \App\Models\Skill::distinct()
+            ->pluck('category')
+            ->filter()
+            ->diff(SkillCategory::pluck('name'));
+
+        if ($missingCategories->isNotEmpty()) {
+            $maxOrder = SkillCategory::max('order') ?? -1;
+            foreach ($missingCategories as $index => $categoryName) {
+                SkillCategory::firstOrCreate([
+                    'name' => $categoryName,
+                ], [
+                    'type' => 'skill',
+                    'order' => $maxOrder + 1 + $index,
+                ]);
+            }
+        }
+
         $categories = SkillCategory::orderBy('order', 'asc')->get();
 
         return Inertia::render('Admin/Skills/Categories', [

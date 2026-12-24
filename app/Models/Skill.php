@@ -60,17 +60,39 @@ class Skill extends Model
     }
 
     /**
+     * Scope to exclude raw base64 logo column while preserving metadata for URL generation.
+     */
+    public function scopeWithoutBlob($query)
+    {
+        return $query->select([
+            'id',
+            'name',
+            'category',
+            'order',
+            'is_active',
+            'updated_at',
+        ])->selectRaw('CASE WHEN logo IS NULL OR logo = "" THEN NULL WHEN logo LIKE "http%" OR logo LIKE "/%" THEN logo ELSE "blob" END as logo_ref');
+    }
+
+    /**
      * Get the logo URL via the dedicated route (avoids sending base64 in props)
      */
     public function getLogoUrlAttribute(): ?string
     {
-        if ($this->logo) {
-            if (str_starts_with($this->logo, 'http://') || str_starts_with($this->logo, 'https://') || str_starts_with($this->logo, '/')) {
-                return $this->logo;
-            }
-            return route('skills.logo', $this, false);
+        $ref = array_key_exists('logo_ref', $this->attributes)
+            ? $this->attributes['logo_ref']
+            : ($this->attributes['logo'] ?? null);
+
+        if (!$ref) {
+            return null;
         }
-        return null;
+
+        if (str_starts_with($ref, 'http://') || str_starts_with($ref, 'https://') || str_starts_with($ref, '/')) {
+            return $ref;
+        }
+
+        $version = $this->updated_at ? $this->updated_at->timestamp : 1;
+        return route('skills.logo', ['skill' => $this->id, 'v' => $version], false);
     }
 
     /**

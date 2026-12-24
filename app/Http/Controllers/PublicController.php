@@ -16,12 +16,12 @@ use Illuminate\Http\Request;
 class PublicController extends Controller
 {
     /**
-     * Get common data for all pages
+     * Get common data for all pages (excludes multi-MB base64 blobs from DB & JSON)
      */
     private function getCommonData(): array
     {
         return [
-            'profile' => Profile::first(),
+            'profile' => Profile::summary()->first(),
             'socialLinks' => SocialLink::active()->ordered()->get(),
         ];
     }
@@ -54,46 +54,37 @@ class PublicController extends Controller
         $data = $this->getCommonData();
         $data['education'] = Education::active()->ordered()->get();
 
-        // Self-heal: ensure all categories used in skills exist in skill_categories
-        $missingCategories = Skill::distinct()
-            ->pluck('category')
-            ->filter()
-            ->diff(\App\Models\SkillCategory::pluck('name'));
-
-        if ($missingCategories->isNotEmpty()) {
-            $maxOrder = \App\Models\SkillCategory::max('order') ?? -1;
-            foreach ($missingCategories as $index => $categoryName) {
-                \App\Models\SkillCategory::firstOrCreate([
-                    'name' => $categoryName,
-                ], [
-                    'type' => 'skill',
-                    'order' => $maxOrder + 1 + $index,
-                ]);
-            }
-        }
-
-        // Fetch categories ordered by custom order
+        // Fetch categories and all active skills in 2 lightweight queries (no N+1, no LONGTEXT base64 blobs)
         $categories = \App\Models\SkillCategory::orderBy('order', 'asc')->get();
+        $allSkills = Skill::withoutBlob()
+            ->active()
+            ->ordered()
+            ->get()
+            ->groupBy('category');
 
         $skillsGrouped = [];
         $toolsGrouped = [];
+        $knownCategoryNames = [];
 
         foreach ($categories as $cat) {
-            $catSkills = Skill::active()
-                ->where('category', $cat->name)
-                ->ordered()
-                ->get();
+            $knownCategoryNames[$cat->name] = true;
+            $catSkills = $allSkills->get($cat->name);
 
-            if ($catSkills->isEmpty()) {
+            if (!$catSkills || $catSkills->isEmpty()) {
                 continue;
             }
-
-            $catSkills->each->append('logo_url');
 
             if ($cat->type === 'tool') {
                 $toolsGrouped[$cat->name] = $catSkills->values()->toArray();
             } else {
                 $skillsGrouped[$cat->name] = $catSkills->values()->toArray();
+            }
+        }
+
+        // Include any active skills whose category hasn't been registered in skill_categories yet without writing on GET
+        foreach ($allSkills as $categoryName => $catSkills) {
+            if ($categoryName && !isset($knownCategoryNames[$categoryName]) && $catSkills->isNotEmpty()) {
+                $skillsGrouped[$categoryName] = $catSkills->values()->toArray();
             }
         }
 
@@ -110,8 +101,9 @@ class PublicController extends Controller
     {
         $data = $this->getCommonData();
         $data['experiences'] = Experience::active()->ordered()->get();
-        $data['projects'] = Project::active()->ordered()->get();
-        $data['certifications'] = Certification::where(function ($q) {
+        $data['projects'] = Project::withoutBlob()->active()->ordered()->get();
+        $data['certifications'] = Certification::withoutBlob()
+            ->where(function ($q) {
                 // Show active certifications (no expiry or not yet expired)
                 $q->where('is_active', true)
                 // Also show expired certifications (have valid_until date that has passed)
@@ -137,71 +129,111 @@ class PublicController extends Controller
     }
 
     /**
-     * Helper method to serve image from DB column
+     * Helper method to serve binary file/image from DB column with aggressive Edge CDN caching
      */
-    private function serveImageFromDatabase(?string $imageContent): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Illuminate\Contracts\Routing\ResponseFactory
+    private function serveBinaryFromDatabase(?string $binaryContent, string $defaultMime = 'image/png', ?string $inlineFilename = null): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Illuminate\Contracts\Routing\ResponseFactory
     {
-        if (!$imageContent) {
+        if (!$binaryContent) {
             abort(404);
         }
 
         // If it's a URL or path, redirect directly
-        if (str_starts_with($imageContent, 'http://') || str_starts_with($imageContent, 'https://') || str_starts_with($imageContent, '/')) {
-            return redirect($imageContent);
+        if (str_starts_with($binaryContent, 'http://') || str_starts_with($binaryContent, 'https://') || str_starts_with($binaryContent, '/')) {
+            return redirect($binaryContent);
         }
 
-        // Match data URI scheme e.g. data:image/svg+xml;base64,... or data:image/png;base64,...
-        if (preg_match('/^data:([^;]+);base64,(.+)$/s', $imageContent, $matches)) {
+        $cacheHeader = 'public, max-age=31536000, s-maxage=31536000, immutable';
+        $headers = [
+            'Cache-Control' => $cacheHeader,
+            'CDN-Cache-Control' => $cacheHeader,
+            'Vercel-CDN-Cache-Control' => $cacheHeader,
+        ];
+
+        if ($inlineFilename) {
+            $headers['Content-Disposition'] = 'inline; filename="' . $inlineFilename . '"';
+        }
+
+        // Match data URI scheme e.g. data:image/svg+xml;base64,... or data:application/pdf;base64,...
+        if (preg_match('/^data:([^;]+);base64,(.+)$/s', $binaryContent, $matches)) {
             $mime = trim($matches[1]);
             $data = base64_decode($matches[2]);
+            $headers['Content-Type'] = $mime;
 
-            return response($data, 200)
-                ->header('Content-Type', $mime)
-                ->header('Cache-Control', 'public, max-age=31536000');
+            return response($data, 200, $headers);
         }
 
         // Raw SVG markup
-        if (str_starts_with(trim($imageContent), '<svg')) {
-            return response($imageContent, 200)
-                ->header('Content-Type', 'image/svg+xml')
-                ->header('Cache-Control', 'public, max-age=31536000');
+        if (str_starts_with(trim($binaryContent), '<svg')) {
+            $headers['Content-Type'] = 'image/svg+xml';
+            return response($binaryContent, 200, $headers);
         }
 
         // Raw base64 content
-        $decoded = base64_decode($imageContent, true);
+        $decoded = base64_decode($binaryContent, true);
         if ($decoded !== false && !empty($decoded)) {
             $finfo = new \finfo(FILEINFO_MIME_TYPE);
-            $mime = $finfo->buffer($decoded) ?: 'image/png';
-            return response($decoded, 200)
-                ->header('Content-Type', $mime)
-                ->header('Cache-Control', 'public, max-age=31536000');
+            $mime = $finfo->buffer($decoded) ?: $defaultMime;
+            $headers['Content-Type'] = $mime;
+            return response($decoded, 200, $headers);
         }
 
         abort(404);
     }
 
     /**
-     * Serve a skill logo by ID (returns the image from base64 stored in DB)
+     * Serve profile photo from DB without loading cv_file
      */
-    public function serveSkillLogo(Skill $skill): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Illuminate\Contracts\Routing\ResponseFactory
+    public function serveProfilePhoto()
     {
-        return $this->serveImageFromDatabase($skill->logo);
+        $photo = Profile::query()->value('profile_photo');
+        \Illuminate\Support\Facades\DB::disconnect();
+
+        return $this->serveBinaryFromDatabase($photo, 'image/jpeg');
     }
 
     /**
-     * Serve a project image by ID (returns the image from base64 stored in DB)
+     * Serve profile CV PDF from DB without loading profile_photo
      */
-    public function serveProjectImage(Project $project): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Illuminate\Contracts\Routing\ResponseFactory
+    public function serveProfileCv()
     {
-        return $this->serveImageFromDatabase($project->image);
+        $profile = Profile::query()->select(['full_name', 'cv_file'])->first();
+        \Illuminate\Support\Facades\DB::disconnect();
+
+        $filename = 'CV of ' . ($profile?->full_name ?: 'Portfolio') . '.pdf';
+        return $this->serveBinaryFromDatabase($profile?->cv_file, 'application/pdf', $filename);
     }
 
     /**
-     * Serve a certification image by ID (returns the image from base64 stored in DB)
+     * Serve a skill logo by ID (queries only the logo column & closes DB connection immediately)
      */
-    public function serveCertificationImage(Certification $certification): \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse|\Illuminate\Contracts\Routing\ResponseFactory
+    public function serveSkillLogo(int $skill)
     {
-        return $this->serveImageFromDatabase($certification->image);
+        $logo = Skill::whereKey($skill)->value('logo');
+        \Illuminate\Support\Facades\DB::disconnect();
+
+        return $this->serveBinaryFromDatabase($logo);
+    }
+
+    /**
+     * Serve a project image by ID (queries only the image column & closes DB connection immediately)
+     */
+    public function serveProjectImage(int $project)
+    {
+        $image = Project::whereKey($project)->value('image');
+        \Illuminate\Support\Facades\DB::disconnect();
+
+        return $this->serveBinaryFromDatabase($image);
+    }
+
+    /**
+     * Serve a certification image by ID (queries only the image column & closes DB connection immediately)
+     */
+    public function serveCertificationImage(int $certification)
+    {
+        $image = Certification::whereKey($certification)->value('image');
+        \Illuminate\Support\Facades\DB::disconnect();
+
+        return $this->serveBinaryFromDatabase($image);
     }
 
     /**

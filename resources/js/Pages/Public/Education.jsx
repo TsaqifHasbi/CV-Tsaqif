@@ -9,12 +9,11 @@ export default function Education({
     skills = {},
     tools = {},
 }) {
-    const [isLoaded, setIsLoaded] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
 
     useEffect(() => {
-        setIsLoaded(true);
-        setTimeout(() => setIsVisible(true), 300);
+        const frame = requestAnimationFrame(() => setIsVisible(true));
+        return () => cancelAnimationFrame(frame);
     }, []);
 
     const safeProfile = profile || {};
@@ -45,8 +44,7 @@ export default function Education({
                 <meta name="description" content="My educational background and technical skills" />
             </Head>
 
-            <div className={`transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
-                <PublicLayout profile={safeProfile} socialLinks={safeSocialLinks}>
+            <div className="animate-fade-in">
                     {/* Education Section */}
                     <section className="py-12 sm:py-20 md:py-32 pt-20 sm:pt-28">
                         <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8">
@@ -70,8 +68,8 @@ export default function Education({
                                                 className="relative pl-10 group"
                                                 style={{
                                                     opacity: isVisible ? 1 : 0,
-                                                    transform: isVisible ? 'translateX(0)' : 'translateX(-20px)',
-                                                    transition: `all 0.5s ease ${index * 150}ms`
+                                                    transform: isVisible ? 'translateX(0)' : 'translateX(-14px)',
+                                                    transition: `all 0.35s ease ${Math.min(index * 60, 240)}ms`
                                                 }}
                                             >
                                                 {/* Timeline Dot */}
@@ -169,11 +167,12 @@ export default function Education({
                             </div>
                         </section>
                     )}
-                </PublicLayout>
             </div>
         </>
     );
 }
+
+Education.layout = (page) => <PublicLayout children={page} />;
 
 // Global cache so duplicated marquee items share load state
 const logoCache = new Map();
@@ -228,7 +227,9 @@ function SkillLogo({ skill }) {
             <img
                 src={skill.logo_url}
                 alt={skill.name}
-                className={`w-5 h-5 sm:w-6 sm:h-6 object-contain transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+                loading="lazy"
+                decoding="async"
+                className={`w-5 h-5 sm:w-6 sm:h-6 object-contain transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
                 onLoad={handleLoad}
                 onError={handleError}
             />
