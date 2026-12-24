@@ -108,7 +108,7 @@ class Certification extends Model
             'order',
             'is_active',
             'updated_at',
-        ])->selectRaw('CASE WHEN image IS NULL OR image = "" THEN NULL WHEN image LIKE "data:%" THEN "blob" ELSE image END as image_ref');
+        ])->selectRaw("CASE WHEN image IS NULL OR image = '' THEN NULL WHEN image LIKE 'data:%' THEN 'blob' ELSE image END as image_ref");
     }
 
     /**

@@ -53,8 +53,8 @@ class Profile extends Model
             'location',
             'website',
             'updated_at',
-        ])->selectRaw('profile_photo IS NOT NULL AND profile_photo != "" as has_photo')
-          ->selectRaw('cv_file IS NOT NULL AND cv_file != "" as has_cv');
+        ])->selectRaw("CASE WHEN profile_photo IS NOT NULL AND profile_photo <> '' THEN 1 ELSE 0 END as has_photo")
+          ->selectRaw("CASE WHEN cv_file IS NOT NULL AND cv_file <> '' THEN 1 ELSE 0 END as has_cv");
     }
 
     /**

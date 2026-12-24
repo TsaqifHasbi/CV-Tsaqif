@@ -23,13 +23,13 @@ class DashboardController extends Controller
      */
     public function index(): Response
     {
-        // Consolidate counts into single queries per table to minimize DB roundtrips
-        $eduCounts = Education::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
-        $expCounts = Experience::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
-        $skillCounts = Skill::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
-        $projCounts = Project::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active, COALESCE(SUM(is_featured = 1), 0) as featured')->first();
-        $certCounts = Certification::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
-        $socialCounts = SocialLink::selectRaw('COUNT(*) as total, COALESCE(SUM(is_active = 1), 0) as active')->first();
+        // Consolidate counts into single ANSI-SQL queries per table (works on MySQL, PostgreSQL/Supabase, and SQLite)
+        $eduCounts = Education::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active')->first();
+        $expCounts = Experience::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active')->first();
+        $skillCounts = Skill::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active')->first();
+        $projCounts = Project::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active, COALESCE(SUM(CASE WHEN is_featured THEN 1 ELSE 0 END), 0) as featured')->first();
+        $certCounts = Certification::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active')->first();
+        $socialCounts = SocialLink::selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) as active')->first();
 
         $stats = [
             'education' => [

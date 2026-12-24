@@ -71,7 +71,7 @@ class Skill extends Model
             'order',
             'is_active',
             'updated_at',
-        ])->selectRaw('CASE WHEN logo IS NULL OR logo = "" THEN NULL WHEN logo LIKE "http%" OR logo LIKE "/%" THEN logo ELSE "blob" END as logo_ref');
+        ])->selectRaw("CASE WHEN logo IS NULL OR logo = '' THEN NULL WHEN logo LIKE 'http%' OR logo LIKE '/%' THEN logo ELSE 'blob' END as logo_ref");
     }
 
     /**
