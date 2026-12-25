@@ -1,4 +1,4 @@
-export default function SocialLinks({ socialLinks, size = 'default' }) {
+export default function SocialLinks({ socialLinks, size = 'default', variant = 'default' }) {
     const getSocialIcon = (platform) => {
         const icons = {
             linkedin: (
@@ -61,18 +61,21 @@ export default function SocialLinks({ socialLinks, size = 'default' }) {
         return null;
     }
 
-    const sizeClasses = size === 'large' ? 'w-12 h-12' : 'w-10 h-10';
+    const sizeClasses = size === 'large' ? 'w-11 h-11' : 'w-10 h-10';
+    const variantClasses = variant === 'modern'
+        ? `inline-flex items-center justify-center ${sizeClasses} rounded-xl bg-gray-50/90 text-gray-600 border border-gray-200/80 hover:bg-rose-500 hover:text-white hover:border-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.25)] hover:-translate-y-0.5 transition-all duration-300`
+        : `btn-icon ${sizeClasses}`;
 
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             {socialLinks.map((link, index) => (
                 <a
                     key={link.id || index}
                     href={getHref(link.platform, link.url)}
                     target={link.platform.toLowerCase() !== 'email' ? '_blank' : undefined}
                     rel="noopener noreferrer"
-                    className={`btn-icon ${sizeClasses} animate-fade-in`}
-                    style={{ animationDelay: `${index * 100}ms` }}
+                    className={`${variantClasses} animate-fade-in`}
+                    style={{ animationDelay: `${index * 60}ms` }}
                     title={link.platform}
                 >
                     {getSocialIcon(link.platform)}
