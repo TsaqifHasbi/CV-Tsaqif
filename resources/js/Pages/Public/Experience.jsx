@@ -60,11 +60,46 @@ export default function Experience({
 }) {
     const [isVisible, setIsVisible] = useState(false);
     const [expandedId, setExpandedId] = useState(null);
+    const [selectedProject, setSelectedProject] = useState(null);
+    const [isModalVisible, setIsModalVisible] = useState(false);
 
     useEffect(() => {
         const frame = requestAnimationFrame(() => setIsVisible(true));
         return () => cancelAnimationFrame(frame);
     }, []);
+
+    const openProjectModal = (project) => {
+        setSelectedProject(project);
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => setIsModalVisible(true));
+        });
+    };
+
+    const closeProjectModal = () => {
+        setIsModalVisible(false);
+        setTimeout(() => {
+            setSelectedProject(null);
+        }, 220);
+    };
+
+    useEffect(() => {
+        if (!selectedProject) return;
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                closeProjectModal();
+            }
+        };
+
+        const originalOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = originalOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [selectedProject]);
 
     const safeProfile = profile || {};
     const safeSocialLinks = Array.isArray(socialLinks) ? socialLinks : [];
@@ -244,7 +279,16 @@ export default function Experience({
                                     {safeProjects.map((project, index) => (
                                         <div
                                             key={project.id}
-                                            className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 flex flex-col"
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => openProjectModal(project)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    openProjectModal(project);
+                                                }
+                                            }}
+                                            className="group bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 flex flex-col cursor-pointer focus:outline-none focus:ring-4 focus:ring-rose-500/15"
                                             style={{
                                                 opacity: isVisible ? 1 : 0,
                                                 transform: isVisible ? 'translateY(0)' : 'translateY(16px)',
@@ -271,9 +315,17 @@ export default function Experience({
                                                     </div>
                                                 )}
                                                 {/* Overlay on hover */}
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-end p-3.5">
+                                                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-sm text-xs font-semibold text-gray-900 shadow-md transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+                                                        View Details
+                                                        <svg className="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                        </svg>
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <div className="p-4 sm:p-6 flex-1 flex flex-col">
+                                            <div className="p-5 sm:p-6 flex-1 flex flex-col">
                                                 <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-rose-600 transition-colors">
                                                     {project.title}
                                                 </h3>
@@ -298,6 +350,7 @@ export default function Experience({
                                                                 href={project.github_link}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
+                                                                onClick={(e) => e.stopPropagation()}
                                                                 className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-rose-600 transition-colors"
                                                             >
                                                                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -311,6 +364,7 @@ export default function Experience({
                                                                 href={project.demo_link}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
+                                                                onClick={(e) => e.stopPropagation()}
                                                                 className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-rose-600 transition-colors"
                                                             >
                                                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -427,6 +481,159 @@ export default function Experience({
                             </div>
                         </section>
                     )}
+            {/* Project Detail Popup Modal */}
+            {selectedProject && (
+                <div
+                    className={`fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 transition-opacity duration-200 ${
+                        isModalVisible ? 'opacity-100' : 'opacity-0'
+                    }`}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="project-modal-title"
+                >
+                    {/* Backdrop */}
+                    <div
+                        className="absolute inset-0 bg-gray-900/45 backdrop-blur-sm"
+                        onClick={closeProjectModal}
+                    />
+
+                    {/* Popup Panel - Extra rounded corners everywhere */}
+                    <div
+                        className={`relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-[2.25rem] p-6 sm:p-8 md:p-9 shadow-[0_24px_64px_rgba(15,23,42,0.2)] border border-white/80 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                            isModalVisible ? 'scale-100 translate-y-0 opacity-100' : 'scale-95 translate-y-3 opacity-0'
+                        }`}
+                    >
+                        {/* Close Button */}
+                        <button
+                            type="button"
+                            onClick={closeProjectModal}
+                            aria-label="Close project details"
+                            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 w-10 h-10 rounded-full bg-white/90 md:bg-gray-100 hover:bg-rose-50 text-gray-500 hover:text-rose-500 border border-gray-200/70 md:border-transparent shadow-sm md:shadow-none flex items-center justify-center transition-all duration-200"
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+
+                        {/* Top Layout: Image on Top-Left, Title & Full Description on Right (flush top) */}
+                        <div className="flex flex-col md:flex-row md:items-start gap-5 sm:gap-7">
+                            {/* Left: Project Image */}
+                            <div className="w-full md:w-[44%] flex-shrink-0">
+                                <div className="aspect-video rounded-[1.6rem] overflow-hidden bg-gradient-to-br from-rose-100 to-pink-50 border border-gray-100 shadow-sm relative">
+                                    {selectedProject.image_url ? (
+                                        <img
+                                            src={selectedProject.image_url}
+                                            alt={selectedProject.title}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center">
+                                            <div className="text-center">
+                                                <svg className="w-16 h-16 text-rose-200 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                                </svg>
+                                                <span className="text-rose-300 text-sm font-medium">Project</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Right: Title flush at top + metadata + full uncut description */}
+                            <div className="flex-1 min-w-0">
+                                <h3
+                                    id="project-modal-title"
+                                    className="text-xl sm:text-2xl font-display font-bold text-gray-900 leading-snug md:pr-11 md:-mt-0.5"
+                                >
+                                    {selectedProject.title}
+                                </h3>
+
+                                {(selectedProject.category || selectedProject.completion_date) && (
+                                    <div className="flex flex-wrap items-center gap-2 mt-2.5">
+                                        {selectedProject.category && (
+                                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-100">
+                                                {selectedProject.category}
+                                            </span>
+                                        )}
+                                        {selectedProject.completion_date && (
+                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+                                                <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                </svg>
+                                                {formatDate(selectedProject.completion_date)}
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
+
+                                {selectedProject.description && (
+                                    <p className="mt-3 text-sm sm:text-[15px] text-gray-600 leading-relaxed whitespace-pre-line">
+                                        {selectedProject.description}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Bottom Layout: Tech Stack pile aligned with GitHub & Live Demo buttons at Bottom-Right */}
+                        {(selectedProject.tech_stack || selectedProject.github_link || selectedProject.demo_link) && (
+                            <div className="mt-6 sm:mt-7 pt-5 sm:pt-6 border-t border-gray-100 flex flex-col sm:flex-row sm:items-end justify-between gap-5 sm:gap-6">
+                                {/* Left: Tech Stack Pile */}
+                                <div className="flex-1 min-w-0">
+                                    {selectedProject.tech_stack && (
+                                        <>
+                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2.5">
+                                                Tech Stack
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {selectedProject.tech_stack.split(',').map((tech, i) => (
+                                                    <span
+                                                        key={i}
+                                                        className="px-3.5 py-1.5 text-xs font-medium bg-gray-100 text-gray-700 rounded-full"
+                                                    >
+                                                        {tech.trim()}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Right: GitHub & Live Demo Pill Buttons at Bottom-Right */}
+                                {(selectedProject.github_link || selectedProject.demo_link) && (
+                                    <div className="flex flex-wrap items-center justify-end gap-2.5 flex-shrink-0 self-end">
+                                        {selectedProject.github_link && (
+                                            <a
+                                                href={selectedProject.github_link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-900 hover:text-white transition-all duration-200"
+                                            >
+                                                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                                                </svg>
+                                                GitHub
+                                            </a>
+                                        )}
+                                        {selectedProject.demo_link && (
+                                            <a
+                                                href={selectedProject.demo_link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 shadow-[0_4px_14px_rgba(244,63,94,0.28)] hover:shadow-[0_6px_20px_rgba(244,63,94,0.38)] transition-all duration-200"
+                                            >
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                                </svg>
+                                                Live Demo
+                                            </a>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
             </div>
         </>
     );
